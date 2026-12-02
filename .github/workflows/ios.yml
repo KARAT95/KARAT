@@ -1,0 +1,29 @@
+# Builds the iOS app on a GitHub macOS machine (free for public and private repos
+# within the monthly minutes). Result: MasterAccount-unsigned.ipa in the run's
+# "Artifacts". Install it on an iPhone with Sideloadly (it signs with your Apple ID).
+name: iOS build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: Pack IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr MasterAccount-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MasterAccount-ios
+          path: MasterAccount-unsigned.ipa
