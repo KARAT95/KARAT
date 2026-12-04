@@ -9,6 +9,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
+import 'ble.dart';
+
 const String kServer = 'https://premgacbot.thundvpn.ru';
 const storage = FlutterSecureStorage();
 
@@ -220,14 +222,19 @@ class _HomeState extends State<Home> {
   Timer? timer;
   String? busy; // action in progress
   int tab = 0;
+  late final BleLink ble = BleLink(widget.api.token);
+  bool bleOn = true; // искать машину по Bluetooth
+  int _tick = 0;
 
   Map<String, dynamic> get st => ((data?['state'] as Map?) ?? {}).cast<String, dynamic>();
-  bool get online => data?['online'] == true;
+  bool get viaBle => ble.connected;
+  bool get online => viaBle || data?['online'] == true;
   num n(String k) => (st[k] ?? 0) as num;
 
   @override
   void initState() {
     super.initState();
+    storage.read(key: 'ble').then((v) => setState(() => bleOn = v != '0'));
     refresh();
     timer = Timer.periodic(const Duration(seconds: 5), (_) => refresh());
   }
@@ -235,15 +242,47 @@ class _HomeState extends State<Home> {
   @override
   void dispose() {
     timer?.cancel();
+    ble.disconnect();
     super.dispose();
   }
 
+  Future<void> setBle(bool v) async {
+    await storage.write(key: 'ble', value: v ? '1' : '0');
+    setState(() => bleOn = v);
+    if (!v) await ble.disconnect();
+    refresh();
+  }
+
+  /// рядом с машиной — Bluetooth, иначе сервер
   Future<void> refresh() async {
+    _tick++;
+    if (bleOn && !ble.connected && busy == null && (_tick % 3 == 1)) {
+      await ble.connect(seconds: 4);
+    }
+    if (ble.connected) {
+      try {
+        final s = await ble.state();
+        if (mounted) {
+          setState(() {
+            data = {
+              ...?data,
+              'state': s,
+              'online': true,
+              'license': data?['license'] ?? 'active',
+              'serial': data?['serial'] ?? '',
+              'lastSeen': DateTime.now().millisecondsSinceEpoch ~/ 1000,
+            };
+            error = null;
+          });
+        }
+        if (_tick % 6 != 0) return; // иногда сверяемся с сервером (лицензия, привязка)
+      } catch (_) {}
+    }
     try {
       final d = await widget.api.state();
       if (mounted) {
         setState(() {
-          data = d;
+          data = viaBle ? {...d, 'state': data?['state'] ?? d['state'], 'online': true} : d;
           error = null;
         });
       }
@@ -251,7 +290,7 @@ class _HomeState extends State<Home> {
       timer?.cancel();
       widget.onLogout();
     } catch (_) {
-      if (mounted) setState(() => error = 'Нет связи с сервером');
+      if (mounted && !viaBle) setState(() => error = 'Нет связи с сервером');
     }
   }
 
@@ -260,7 +299,13 @@ class _HomeState extends State<Home> {
     setState(() => busy = key);
     final m = ScaffoldMessenger.of(context);
     try {
-      final msg = await widget.api.run(type, value);
+      String msg;
+      if (ble.connected && type != 'pair_code') {
+        msg = await ble.run(type, value);
+        msg = '$msg · Bluetooth';
+      } else {
+        msg = await widget.api.run(type, value);
+      }
       m.showSnackBar(SnackBar(content: Text(_cap(msg)), behavior: SnackBarBehavior.floating));
       refresh();
     } on Unauthorized {
@@ -272,7 +317,6 @@ class _HomeState extends State<Home> {
       if (mounted) setState(() => busy = null);
     }
   }
-
   void act(String key, [String v = '']) => send(key, 'act', v.isEmpty ? key : '$key:$v');
 
   static String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
@@ -314,8 +358,8 @@ class _HomeState extends State<Home> {
       Row(children: [
         const Expanded(child: Text('GAC AION I60', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700))),
         _Pill(
-          text: online ? 'На связи' : (last == 0 ? 'Не в сети' : 'Был ${_ago(last)}'),
-          color: online ? kOk : kMuted,
+          text: viaBle ? 'Bluetooth' : online ? 'Интернет' : (last == 0 ? 'Не в сети' : 'Был ${_ago(last)}'),
+          color: viaBle ? kCool : online ? kOk : kMuted,
         ),
       ]),
       const SizedBox(height: 4),
@@ -489,6 +533,14 @@ class _HomeState extends State<Home> {
       const SizedBox(height: 16),
       Card(
         child: Column(children: [
+          SwitchListTile(
+            secondary: Icon(Icons.bluetooth, color: viaBle ? kCool : kMuted),
+            title: const Text('Bluetooth рядом с машиной'),
+            subtitle: Text(viaBle ? 'Подключено напрямую' : 'Работает без интернета, когда ГУ включено'),
+            value: bleOn,
+            onChanged: setBle,
+          ),
+          const Divider(height: 1, color: kCard2),
           ListTile(
             leading: const Icon(Icons.qr_code_2, color: kAccent),
             title: const Text('Добавить телефон'),
