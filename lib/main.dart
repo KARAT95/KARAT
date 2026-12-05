@@ -2,6 +2,7 @@
 // Сервер: /api/v1/app/* на сервере лицензий (Master.java), агент на машине.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'ble.dart';
+import 'profile.dart';
 
 const String kServer = 'https://premgacbot.thundvpn.ru';
 const storage = FlutterSecureStorage();
@@ -59,9 +61,10 @@ class Api {
   static Future<Map<String, dynamic>> pair(String code) async {
     final r = await http
         .post(Uri.parse('$kServer/api/v1/app/pair'),
-            headers: {'Content-Type': 'application/json'}, body: jsonEncode({'code': code, 'name': 'Телефон'}))
+            headers: {'Content-Type': 'application/json'}, body: jsonEncode({'code': code, 'name': Platform.isIOS ? 'iPhone' : 'Android'}))
         .timeout(const Duration(seconds: 15));
     if (r.statusCode == 429) throw 'Слишком много попыток, попробуйте через час';
+    if (r.statusCode == 409) throw 'К машине уже привязано 5 устройств. Отвяжите одно в «Профиле» на другом телефоне.';
     if (r.statusCode != 200) throw 'Неверный или устаревший код';
     return jsonDecode(r.body);
   }
@@ -92,6 +95,17 @@ class Api {
   }
 
   Future<void> unpair() => http.post(Uri.parse('$kServer/api/v1/app/unpair'), headers: _h);
+
+  /// привязанные к машине телефоны: {devices: [{id, name, added, me}], max}
+  Future<Map<String, dynamic>> devices() async {
+    final r = await http.get(Uri.parse('$kServer/api/v1/app/devices'), headers: _h);
+    if (r.statusCode == 401) throw const Unauthorized();
+    if (r.statusCode != 200) throw 'Сервер: ${r.statusCode}';
+    return jsonDecode(utf8.decode(r.bodyBytes));
+  }
+
+  Future<void> unpairDevice(String id) =>
+      http.post(Uri.parse('$kServer/api/v1/app/unpair'), headers: _h, body: jsonEncode({'id': id}));
 }
 
 // ------------------------------------------------------------------ root
@@ -366,7 +380,8 @@ class _HomeState extends State<Home> {
       Text(locked ? 'Автомобиль закрыт' : 'Автомобиль открыт',
           style: TextStyle(color: locked ? kOk : kWarm, fontSize: 15)),
       const SizedBox(height: 8),
-      SizedBox(height: 190, child: CarHero(locked: locked)),
+      SizedBox(height: 230, child: Car3D(locked: locked)),
+      const Center(child: Text('Поверните машину пальцем', style: TextStyle(color: kMuted, fontSize: 12))),
       const SizedBox(height: 8),
       _Battery(pct: st['battery'] as num?, rangeFuel: st['rangeFuel'] as num?),
       const SizedBox(height: 10),
@@ -558,6 +573,10 @@ class _HomeState extends State<Home> {
           ),
         ]),
       ),
+      const SizedBox(height: 12),
+      DevicesCard(api: widget.api),
+      const SizedBox(height: 12),
+      const AboutCard(),
     ]);
   }
 
