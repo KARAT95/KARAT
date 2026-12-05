@@ -40,8 +40,6 @@ dependencies:
   url_launcher: ^6.3.3
   flutter_blue_plus: ^2.3.16
   crypto: ^3.0.8
-  model_viewer_plus: ^1.10.0
-
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -65,8 +63,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/car.png
-    - assets/3d/suv-luxury.glb
-    - assets/3d/Textures/colormap.png
+    - assets/i60.webp
 
   # To add assets to your application, add an assets section, like this:
   # assets:
