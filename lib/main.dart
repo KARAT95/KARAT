@@ -16,14 +16,14 @@ import 'profile.dart';
 const String kServer = 'https://premgacbot.thundvpn.ru';
 const storage = FlutterSecureStorage();
 
-const kBg = Color(0xFF0B0F14);
-const kCard = Color(0xFF151B23);
-const kCard2 = Color(0xFF1C2430);
-const kAccent = Color(0xFF3D8BFF);
+const kBg = Color(0xFF071A3D);
+const kCard = Color(0xFF0E2A5C);
+const kCard2 = Color(0xFF163A78);
+const kAccent = Color(0xFF4FA8FF);
 const kWarm = Color(0xFFFF7A45);
 const kCool = Color(0xFF4FC3F7);
 const kOk = Color(0xFF34C77B);
-const kMuted = Color(0xFF8A96A6);
+const kMuted = Color(0xFFA3B8DC);
 
 void main() => runApp(const MasterApp());
 
@@ -183,7 +183,7 @@ class _PairScreenState extends State<PairScreen> {
           const SizedBox(height: 6),
           const Text('Ваш автомобиль — в телефоне', style: TextStyle(color: kMuted, fontSize: 16)),
           const SizedBox(height: 24),
-          const SizedBox(height: 150, child: CarHero(locked: true)),
+          const SizedBox(height: 190, child: Car3D(locked: true)),
           const SizedBox(height: 24),
           const Text(
             'Включите зажигание. На экране машины откроется «Активация» с кодом из 6 цифр. '
@@ -380,8 +380,7 @@ class _HomeState extends State<Home> {
       Text(locked ? 'Автомобиль закрыт' : 'Автомобиль открыт',
           style: TextStyle(color: locked ? kOk : kWarm, fontSize: 15)),
       const SizedBox(height: 8),
-      SizedBox(height: 230, child: Car3D(locked: locked)),
-      const Center(child: Text('Поверните машину пальцем', style: TextStyle(color: kMuted, fontSize: 12))),
+      SizedBox(height: 200, child: Car3D(locked: locked)),
       const SizedBox(height: 8),
       _Battery(pct: st['battery'] as num?, rangeFuel: st['rangeFuel'] as num?),
       const SizedBox(height: 10),

@@ -1,6 +1,5 @@
 // 3D-машина, список привязанных телефонов и «О приложении».
 import 'package:flutter/material.dart';
-import 'package:model_viewer_plus/model_viewer_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'main.dart';
@@ -10,42 +9,23 @@ const kDevPhone = '8 982 205-88-10';
 const kDevMail = 'maga453@yandex.ru';
 const kAppVersion = '1.3';
 
-/// машина в 3D: вращается пальцем, медленно крутится сама
+/// фото машины (assets/i60.webp) в скруглённой карточке с подсветкой состояния замков
 class Car3D extends StatelessWidget {
   const Car3D({super.key, required this.locked});
   final bool locked;
 
   @override
-  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(0, 0.55),
-              radius: 0.75,
-              colors: [(locked ? kAccent : kWarm).withValues(alpha: 0.22), Colors.transparent],
-            ),
-          ),
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: [BoxShadow(color: (locked ? kAccent : kWarm).withValues(alpha: 0.35), blurRadius: 24)],
         ),
-        const ModelViewer(
-          src: 'assets/3d/suv-luxury.glb',
-          alt: 'Автомобиль в 3D',
-          autoRotate: true,
-          autoRotateDelay: 3000,
-          rotationPerSecond: '18deg',
-          cameraControls: true,
-          disableZoom: true,
-          disablePan: true,
-          cameraOrbit: '35deg 72deg 105%',
-          minCameraOrbit: 'auto 40deg auto',
-          maxCameraOrbit: 'auto 88deg auto',
-          interactionPrompt: InteractionPrompt.none,
-          shadowIntensity: 1,
-          exposure: 1.1,
-          backgroundColor: Colors.transparent,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: Image.asset('assets/i60.webp', fit: BoxFit.cover, width: double.infinity),
         ),
-      ]);
+      );
 }
-
 /// привязанные телефоны (до 5)
 class DevicesCard extends StatefulWidget {
   const DevicesCard({super.key, required this.api});
@@ -159,7 +139,6 @@ class AboutCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            const Text('3D-модель: Kenney Car Kit (CC0)', style: TextStyle(color: kMuted, fontSize: 11)),
           ]),
         ),
       );
