@@ -1,0 +1,33 @@
+# Builds the iPhone app and publishes it as a release asset (public link, no login):
+# https://github.com/KARAT95/KARAT/releases/download/ios-latest/MasterAccount-iPhone.ipa
+name: iOS release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  ios:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: Pack IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr MasterAccount-iPhone.ipa Payload
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios-latest
+          name: iPhone (latest)
+          make_latest: true
+          files: MasterAccount-iPhone.ipa
