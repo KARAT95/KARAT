@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'ble.dart';
+import 'patrol.dart';
 import 'profile.dart';
 
 const String kServer = 'https://premgacbot.thundvpn.ru';
@@ -396,6 +397,18 @@ class _HomeState extends State<Home> {
         locked: locked,
         busy: busy == 'lock' || busy == 'unlock',
         onTap: () => send(locked ? 'unlock' : 'lock', locked ? 'unlock' : 'lock'),
+      ),
+      const SizedBox(height: 12),
+      Card(
+        color: kCard,
+        child: ListTile(
+          leading: const Icon(Icons.videocam, color: kAccent),
+          title: const Text('Дозор'),
+          subtitle: const Text('Камеры машины онлайн'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => PatrolPage(server: kServer, token: widget.api.token))),
+        ),
       ),
       const SizedBox(height: 20),
       const _Section('Быстрые команды'),
