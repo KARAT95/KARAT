@@ -1,0 +1,39 @@
+# Собирает приложение GAC AION I60 для iPhone на Mac GitHub.
+# Исходники лежат в i60-app.zip. Результат: Artifacts -> GAC-AION-I60-ios (IPA без подписи, для Sideloadly).
+# Работает только в ветке i60-2.0 и не трогает публичный релиз ios-latest.
+name: iOS build GAC AION I60
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['i60-2.0']
+    paths: ['i60-app.zip', '.github/workflows/ios-i60.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+      - run: unzip -q i60-app.zip -d app
+      - run: flutter pub get
+        working-directory: app
+      - run: flutter build ios --release --no-codesign
+        working-directory: app
+      - name: Pack IPA
+        run: |
+          mkdir -p Payload
+          cp -R app/build/ios/iphoneos/Runner.app Payload/
+          zip -qr GAC-AION-I60-iPhone.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GAC-AION-I60-ios
+          path: GAC-AION-I60-iPhone.ipa
+          retention-days: 30
